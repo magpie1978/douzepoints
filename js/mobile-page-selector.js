@@ -12,7 +12,7 @@ async function initMobilePageSelector() {
   const path = window.location.pathname;
   const params = new URLSearchParams(window.location.search);
 
-  if (path.includes("country.html")) {
+  if (path === "/country.html" || /^\/country\/[a-z0-9-]+\.html$/.test(path)) {
     await setupCountrySelector(label, select, params);
   }
 
@@ -28,33 +28,79 @@ async function initMobilePageSelector() {
   }
 }
 
+// Country destinations derived from the approved sitemap snapshot.
+const COUNTRY_NAMES = Object.freeze({
+  "albania": "Albania",
+  "andorra": "Andorra",
+  "armenia": "Armenia",
+  "australia": "Australia",
+  "austria": "Austria",
+  "azerbaijan": "Azerbaijan",
+  "belarus": "Belarus",
+  "belgium": "Belgium",
+  "bosnia-hercegovina": "Bosnia & Hercegovina",
+  "bulgaria": "Bulgaria",
+  "croatia": "Croatia",
+  "cyprus": "Cyprus",
+  "czechia": "Czechia",
+  "denmark": "Denmark",
+  "estonia": "Estonia",
+  "finland": "Finland",
+  "france": "France",
+  "georgia": "Georgia",
+  "germany": "Germany",
+  "greece": "Greece",
+  "hungary": "Hungary",
+  "iceland": "Iceland",
+  "ireland": "Ireland",
+  "israel": "Israel",
+  "italy": "Italy",
+  "latvia": "Latvia",
+  "lithuania": "Lithuania",
+  "luxembourg": "Luxembourg",
+  "malta": "Malta",
+  "moldova": "Moldova",
+  "monaco": "Monaco",
+  "montenegro": "Montenegro",
+  "morocco": "Morocco",
+  "netherlands": "Netherlands",
+  "north-macedonia": "North Macedonia",
+  "norway": "Norway",
+  "poland": "Poland",
+  "portugal": "Portugal",
+  "romania": "Romania",
+  "russia": "Russia",
+  "san-marino": "San Marino",
+  "serbia": "Serbia",
+  "serbia-montenegro": "Serbia & Montenegro",
+  "slovakia": "Slovakia",
+  "slovenia": "Slovenia",
+  "spain": "Spain",
+  "sweden": "Sweden",
+  "switzerland": "Switzerland",
+  "turkey": "Turkey",
+  "ukraine": "Ukraine",
+  "united-kingdom": "United Kingdom",
+  "yugoslavia": "Yugoslavia"
+});
+
 async function setupCountrySelector(label, select, params) {
   label.textContent = "Select country";
-
-  const currentCountry = params.get("country") || "";
-
-  const { data, error } = await supabase
-    .from("douzepoints")
-    .select("Country")
-    .order("Country", { ascending: true });
-
-  if (error || !data) {
-    console.error("Could not load countries:", error);
-    return;
-  }
-
-  
-  const countries = [...new Set(data.map(row => row.Country).filter(Boolean))];
-
-  select.innerHTML = countries.map(country => {
-    const selected = country === currentCountry ? "selected" : "";
-    return `<option value="${escapeHtml(country)}" ${selected}>${escapeHtml(country)}</option>`;
-  }).join("");
-
+  const pathMatch = window.location.pathname.match(/^\/country\/([a-z0-9-]+)\.html$/);
+  const legacyName = (params.get("country") || "").trim().toLowerCase();
+  const current = pathMatch?.[1] || Object.keys(COUNTRY_NAMES).find(
+    slug => COUNTRY_NAMES[slug].toLowerCase() === legacyName
+  ) || "";
+  select.innerHTML = '<option value="" disabled>Select country</option>' +
+    Object.entries(COUNTRY_NAMES).map(([slug, name]) =>
+      `<option value="${slug}">${escapeHtml(name)}</option>`
+    ).join("");
+  select.value = Object.hasOwn(COUNTRY_NAMES, current) ? current : "";
+  if (select.value) select.remove(0);
   select.addEventListener("change", () => {
-    const country = encodeURIComponent(select.value);
-    //window.location.href = `country.html?country=${country}`;
-    window.location.href = `/country.html?country=${country}`;
+    if (Object.hasOwn(COUNTRY_NAMES, select.value)) {
+      window.location.href = `/country/${select.value}.html`;
+    }
   });
 }
 
